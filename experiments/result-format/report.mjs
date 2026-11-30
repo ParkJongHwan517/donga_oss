@@ -2,7 +2,13 @@
 // 사용: node experiments/result-format/report.mjs --events <이벤트 폴더> --out <리포트 파일>
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { percent, summarizeByDate, summarizeByVariant } from "../../packages/fit-experiment/src/index.js";
+import {
+  DECISION_RULES,
+  decide,
+  percent,
+  summarizeByDate,
+  summarizeByVariant,
+} from "../../packages/fit-experiment/src/index.js";
 
 function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
@@ -26,6 +32,7 @@ for (const f of files) {
 const total = summarizeByVariant(events);
 const daily = summarizeByDate(events);
 const variants = ["A", "B"];
+const verdict = decide(total, files.length);
 const row = (label, s) =>
   s
     ? `| ${label} | ${s.users} | ${s.exposures} | ${percent(s.understandRate)} (${s.understoodYes}/${s.understoodTotal}) | ${percent(s.ctr)} (${s.clicks}/${s.exposures}) |`
@@ -51,6 +58,12 @@ const lines = [
   ...daily.map(({ date, byVariant: d }) =>
     `| ${date} | ${percent(d.A?.understandRate ?? null)} | ${percent(d.B?.understandRate ?? null)} | ${percent(d.A?.ctr ?? null)} | ${percent(d.B?.ctr ?? null)} | ${d.A?.exposures ?? 0} | ${d.B?.exposures ?? 0} |`,
   ),
+  "",
+  "## Pivot / Persevere 판정",
+  "",
+  `- 판정: **${verdict.decision}**${verdict.choice ? ` (${verdict.choice} 형식)` : ""}`,
+  `- 근거: ${verdict.reason}`,
+  `- 사전에 정한 기준: 최소 ${DECISION_RULES.minDays}일, variant별 노출 ${DECISION_RULES.minExposuresPerVariant}회 이상. 이해율 ${DECISION_RULES.understandLiftPp}%p 이상 차이를 의미 있는 차이로 보고, 두 형식 모두 이해율 ${DECISION_RULES.pivotUnderstand * 100}% 미만 또는 클릭률 ${DECISION_RULES.pivotCtr * 100}% 미만이면 Pivot`,
   "",
 ];
 
