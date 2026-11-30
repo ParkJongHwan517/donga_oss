@@ -16,6 +16,16 @@ export function assertFiniteNumber(value, label) {
 }
 
 /**
+ * 값을 min~max 범위로 제한한다.
+ * @param {number} value
+ * @param {number} min
+ * @param {number} max
+ */
+export function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+/**
  * 소수 첫째 자리로 반올림한다.
  * @param {number} value
  */
