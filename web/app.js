@@ -1,4 +1,4 @@
-import { compareGarments, summarizeFit } from "./lib/fit-core.js";
+import { compareGarments, summarizeFit } from "./lib/fit-core/index.js";
 import {
   EVENTS,
   assignVariant,
