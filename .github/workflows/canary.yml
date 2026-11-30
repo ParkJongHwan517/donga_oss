@@ -1,0 +1,61 @@
+# Canary 롤아웃(1→10→50→100%)과 헬스체크 기반 자동 롤백 시나리오를 검증한다.
+# 롤백되면 알림 이슈를 자동으로 만든다.
+name: Canary rollout
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: "검증할 시나리오"
+        type: choice
+        options: [healthy, faulty]
+        default: healthy
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  canary:
+    name: Canary (${{ inputs.scenario }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run canary rollout
+        id: run
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          node experiments/canary/run-canary.mjs --scenario "$SCENARIO" --out canary-result.json | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "status=$(node -p "require('./canary-result.json').status")" >> "$GITHUB_OUTPUT"
+          echo "failed_at=$(node -p "require('./canary-result.json').failedAt")" >> "$GITHUB_OUTPUT"
+
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: canary-${{ inputs.scenario }}
+          path: canary-result.json
+          retention-days: 30
+
+      - name: Alert on rollback
+        if: steps.run.outputs.status == 'rolled_back'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FAILED_AT: ${{ steps.run.outputs.failed_at }}
+          SCENARIO: ${{ inputs.scenario }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create canary-rollback --color D93F0B --description "Canary 자동 롤백 알림" --force
+          node -e '
+            const r = require("./canary-result.json");
+            console.log(r.markdown + "\n실행 기록: " + process.env.RUN_URL);
+          ' > body.md
+          gh issue create \
+            --title "Canary 자동 롤백: fit_score (${SCENARIO}, ${FAILED_AT}% 단계)" \
+            --label canary-rollback \
+            --body-file body.md

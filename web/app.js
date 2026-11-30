@@ -158,7 +158,9 @@ async function main() {
     );
 
     const score = fitScore(items);
-    $("#fit-score").textContent = score === null ? "" : `핏 점수 ${score}점`;
+    const scoreText = $("#fit-score");
+    scoreText.hidden = !flags.fit_score || score === null;
+    scoreText.textContent = score === null ? "" : `핏 점수 ${score}점`;
 
     const summary = $("#result-summary");
     summary.hidden = !flags.fit_summary;
