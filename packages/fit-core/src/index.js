@@ -7,6 +7,8 @@
  * - 3cm 초과: 많이
  */
 
+import { assertFiniteNumber, round1 } from "./validate.js";
+
 export const NEAR_CM = 1;
 export const FAR_CM = 3;
 
@@ -18,9 +20,7 @@ export const FAR_CM = 3;
  * @throws {TypeError} diffCm이 유한한 숫자가 아닐 때
  */
 export function describeDiff(diffCm) {
-  if (typeof diffCm !== "number" || !Number.isFinite(diffCm)) {
-    throw new TypeError(`실측 차이는 숫자여야 합니다: ${diffCm}`);
-  }
+  assertFiniteNumber(diffCm, "실측 차이");
   const magnitude = Math.abs(diffCm);
   if (magnitude <= NEAR_CM) {
     return "거의 비슷함";
@@ -43,7 +43,7 @@ export function compareGarments(reference, product) {
     if (!(name in product)) {
       continue;
     }
-    const diffCm = Math.round((product[name] - reference[name]) * 10) / 10;
+    const diffCm = round1(product[name] - reference[name]);
     result[name] = { diffCm, summary: describeDiff(diffCm) };
   }
   return result;
