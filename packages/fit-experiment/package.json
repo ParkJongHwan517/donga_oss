@@ -1,0 +1,26 @@
+{
+  "name": "@parkjonghwan517/fit-experiment",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FIT Feature Flag, A/B 테스트 할당, 이벤트 추적",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+  },
+  "author": "ParkJongHwan517",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {}
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}

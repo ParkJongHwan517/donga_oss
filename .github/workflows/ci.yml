@@ -50,15 +50,16 @@ jobs:
     secrets: inherit
 
   js-test:
-    name: JS test (fit-core, Node ${{ matrix.node-version }})
+    name: JS test (${{ matrix.package }}, Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        package: [fit-core, fit-experiment]
         node-version: ["20", "22"]
     defaults:
       run:
-        working-directory: packages/fit-core
+        working-directory: packages/${{ matrix.package }}
     steps:
       - uses: actions/checkout@v4
 
@@ -66,10 +67,23 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
-          cache-dependency-path: packages/fit-core/package-lock.json
+          cache-dependency-path: packages/${{ matrix.package }}/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
       - name: Run tests
         run: npm test
+
+  web-build:
+    name: Web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build web
+        run: node web/build.mjs
