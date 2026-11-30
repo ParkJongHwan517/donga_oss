@@ -9,7 +9,7 @@
 
 **바로가기**: [Wiki](https://github.com/ParkJongHwan517/donga_oss/wiki) · [Discussions](https://github.com/ParkJongHwan517/donga_oss/discussions) · [Issues](https://github.com/ParkJongHwan517/donga_oss/issues) · [기여 가이드](CONTRIBUTING.md) · [행동강령](CODE_OF_CONDUCT.md) · [라이선스](LICENSE) · [CI 최적화 리포트](docs/ci-optimization-report.md)
 
-**과제 결과 문서**: [CI 최적화 리포트](docs/ci-optimization-report.md) · [9주차 Packages·의존성 보안](docs/week9-packages-security.md) · [10주차 멀티 플랫폼 배포](docs/week10-deploy.md) · [11주차 Feature Flag·Canary](docs/week11-feature-flags.md) · [12주차 테스트 자동화](docs/week12-shift-left-testing.md) · [13주차 Lean 실험](docs/week13-lean-experiment.md) · [라이브 화면](https://parkjonghwan517.github.io/donga_oss/)
+**과제 결과 문서**: [CI 최적화 리포트](docs/ci-optimization-report.md) · [9주차 Packages·의존성 보안](docs/week9-packages-security.md) · [10주차 멀티 플랫폼 배포](docs/week10-deploy.md) · [11주차 Feature Flag·Canary](docs/week11-feature-flags.md) · [12주차 테스트 자동화](docs/week12-shift-left-testing.md) · [13주차 Lean 실험](docs/week13-lean-experiment.md) · [라이브 화면 (GitHub Pages)](https://parkjonghwan517.github.io/donga_oss/) · [라이브 화면과 API (Vercel)](https://donga-oss.vercel.app) · [API 헬스체크](https://donga-oss.vercel.app/api/health)
 
 > 개발 중인 프로젝트입니다. 12주 마일스톤은 아래에서 확인하세요.
 
