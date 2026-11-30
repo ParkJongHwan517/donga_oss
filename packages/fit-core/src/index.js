@@ -71,3 +71,4 @@ export function summarizeFit(comparison) {
 }
 
 export { normalizeMeasurement } from "./normalize.js";
+export { recommendSize } from "./recommend.js";
