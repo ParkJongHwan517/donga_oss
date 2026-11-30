@@ -12,6 +12,12 @@
       "rollout": 100,
       "targetUsers": []
     },
+    "fit_score": {
+      "description": "비교 결과에 0~100점 핏 점수를 보여준다 (Canary로 점진 배포)",
+      "enabled": true,
+      "rollout": 100,
+      "targetUsers": []
+    },
     "shop_button": {
       "description": "결과 아래에 '상품 보러가기' 버튼을 보여준다",
       "enabled": true,
@@ -22,7 +28,10 @@
       "description": "실측 비교표(베타). 일부 사용자에게만 점진 공개",
       "enabled": true,
       "rollout": 20,
-      "targetUsers": ["persona-02", "tester"]
+      "targetUsers": [
+        "persona-02",
+        "tester"
+      ]
     }
   },
   "experiments": {
@@ -30,8 +39,27 @@
       "id": "result_format",
       "flag": "ab_result_format",
       "description": "A: 수치 먼저(+1.5cm (조금 큼)), B: 문장 먼저(조금 큼 (+1.5cm))",
-      "variants": ["A", "B"],
-      "weights": [50, 50]
+      "variants": [
+        "A",
+        "B"
+      ],
+      "weights": [
+        50,
+        50
+      ]
     }
+  },
+  "canary": {
+    "flag": "fit_score",
+    "stages": [
+      1,
+      10,
+      50,
+      100
+    ],
+    "maxErrorRate": 0.02,
+    "minRequests": 200,
+    "healthUrl": "https://parkjonghwan517.github.io/donga_oss/flags.json",
+    "description": "단계마다 헬스체크와 오류율(2% 이하)을 확인하고, 실패하면 rollout을 0%로 되돌린다"
   }
 }
