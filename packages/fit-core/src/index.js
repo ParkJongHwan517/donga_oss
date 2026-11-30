@@ -69,3 +69,5 @@ export function summarizeFit(comparison) {
   }
   return different.join(", ");
 }
+
+export { normalizeMeasurement } from "./normalize.js";
