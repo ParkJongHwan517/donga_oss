@@ -1,0 +1,84 @@
+# fit-core npm 패키지를 GitHub Packages에 배포한다.
+# package.json의 version이 아직 배포되지 않은 버전일 때만 배포한다.
+name: Publish npm package
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/fit-core/**"
+      - ".github/workflows/publish-npm.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+defaults:
+  run:
+    working-directory: packages/fit-core
+
+jobs:
+  publish:
+    name: Test and publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@parkjonghwan517"
+          cache: npm
+          cache-dependency-path: packages/fit-core/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check if this version is already published
+        id: check
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "$NAME@$VERSION is already published. Skipping."
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "$NAME@$VERSION is not published yet."
+          fi
+
+      - name: Publish to GitHub Packages
+        if: steps.check.outputs.published == 'false'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm publish
+
+      - name: Write summary
+        env:
+          NAME: ${{ steps.check.outputs.name }}
+          VERSION: ${{ steps.check.outputs.version }}
+          SKIPPED: ${{ steps.check.outputs.published }}
+        run: |
+          {
+            echo "## npm 패키지 배포"
+            echo "- 패키지: \`$NAME\`"
+            echo "- 버전: \`$VERSION\`"
+            if [ "$SKIPPED" = "true" ]; then
+              echo "- 결과: 이미 배포된 버전이라 건너뜀"
+            else
+              echo "- 결과: GitHub Packages에 배포함"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

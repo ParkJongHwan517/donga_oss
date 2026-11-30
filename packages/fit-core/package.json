@@ -1,0 +1,41 @@
+{
+  "name": "@parkjonghwan517/fit-core",
+  "version": "1.0.0",
+  "description": "FIT: Reference outFit 기준 상품 실측 비교 로직",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+  },
+  "keywords": [
+    "fit",
+    "size",
+    "fashion"
+  ],
+  "author": "ParkJongHwan517",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ParkJongHwan517/donga_oss.git",
+    "directory": "packages/fit-core"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {}
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}
