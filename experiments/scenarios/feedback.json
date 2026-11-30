@@ -1,0 +1,120 @@
+{
+  "method": "LLM으로 각 페르소나의 역할을 수행하게 하고, run-scenarios.mjs로 실제 FIT 코드를 실행한 결과(results.md)를 보여준 뒤 받은 피드백이다. 실제 사용자 인터뷰가 아니다.",
+  "fields": {
+    "understood": "결과를 이해했는가",
+    "wouldClick": "상품 보러가기를 누르겠는가",
+    "rating": "1~5점 만족도"
+  },
+  "feedback": [
+    {
+      "persona": "persona-01",
+      "variant": "A",
+      "understood": true,
+      "wouldClick": true,
+      "rating": 4,
+      "liked": "총장이 2cm 짧다는 걸 정확히 알려줘서 내가 제일 걱정하던 부분이 바로 해결됐다",
+      "problems": "-2cm가 실제로 발목 위로 올라가는 정도인지는 감이 안 온다",
+      "suggestion": "기준 바지보다 짧아지는 길이를 발목 기준 그림으로 보여주면 좋겠다",
+      "quote": "총장 -2cm면 신발 신으면 괜찮을 것 같아서 M으로 살 것 같아요."
+    },
+    {
+      "persona": "persona-02",
+      "variant": "B",
+      "understood": true,
+      "wouldClick": true,
+      "rating": 5,
+      "liked": "inch 사이즈표를 내가 계산하지 않아도 cm로 바로 비교해 준다",
+      "problems": "inch를 cm로 바꿨다는 표시가 없어서 처음에는 숫자가 맞는지 의심했다",
+      "suggestion": "단위를 변환했으면 '원래 inch 사이즈표를 cm로 변환함'이라고 표시해 달라",
+      "quote": "숫자를 선호하지만 문장이 먼저 나와도 괄호 안 수치가 있어서 불편하지 않았어요."
+    },
+    {
+      "persona": "persona-03",
+      "variant": "B",
+      "understood": true,
+      "wouldClick": true,
+      "rating": 5,
+      "liked": "'기준 옷과 거의 같은 핏입니다' 한 줄과 95점만 보고 바로 결정할 수 있었다",
+      "problems": "핏이 비슷한 다른 상품에 지금 보고 있는 바지가 또 나온다",
+      "suggestion": "비슷한 상품 목록에서는 지금 보는 상품을 빼 달라",
+      "quote": "출근길 10초 안에 결정했어요. 이게 제가 원하던 거예요."
+    },
+    {
+      "persona": "persona-04",
+      "variant": "B",
+      "understood": true,
+      "wouldClick": false,
+      "rating": 2,
+      "liked": "총장이 많이 작다는 문장이 눈에 잘 들어왔다",
+      "problems": "89점이라 괜찮은 줄 알았는데 총장이 4cm나 짧다. 점수만 봤으면 샀다가 후회했을 것이다",
+      "suggestion": "한 항목이라도 많이 차이 나면 점수를 크게 깎거나 경고를 따로 띄워 달라",
+      "quote": "점수는 높은데 기장이 짧으면 저한테는 못 입는 바지예요."
+    },
+    {
+      "persona": "persona-05",
+      "variant": "A",
+      "understood": true,
+      "wouldClick": true,
+      "rating": 4,
+      "liked": "항목별 차이가 숫자로 다 나와서 반품할지 말지 판단이 쉽다",
+      "problems": "1cm까지 '거의 비슷함'으로 묶이는데, 나는 허리 1cm도 크게 느낀다",
+      "suggestion": "'거의 비슷함'의 기준(1cm)을 내가 직접 정할 수 있게 해 달라",
+      "quote": "허리 -1cm가 거의 비슷함으로 나오면 저는 조금 불안해요."
+    },
+    {
+      "persona": "persona-06",
+      "variant": "A",
+      "understood": false,
+      "wouldClick": true,
+      "rating": 3,
+      "liked": "허리 0cm라서 XL이 맞는다는 건 알겠다",
+      "problems": "'밑위', '밑단'이 어디를 말하는지 모르겠다. 숫자가 먼저 나와서 한눈에 들어오지 않았다",
+      "suggestion": "측정 항목 이름을 누르면 어디를 재는지 그림으로 보여 달라",
+      "quote": "허리만 확인하고 나머지는 그냥 넘겼어요."
+    },
+    {
+      "persona": "persona-07",
+      "variant": "B",
+      "understood": true,
+      "wouldClick": false,
+      "rating": 3,
+      "liked": "XS인데도 총장이 5cm 길다는 걸 사기 전에 알 수 있었다",
+      "problems": "90점이라 좋아 보이지만 결국 5cm 수선해야 한다. 점수와 실제 판단이 다르다",
+      "suggestion": "총장이 길면 '약 5cm 수선하면 기준 바지와 같아요'라고 알려 달라",
+      "quote": "수선비까지 생각하면 안 살 것 같아요. 그래도 미리 알아서 다행이에요."
+    },
+    {
+      "persona": "persona-08",
+      "variant": "B",
+      "understood": true,
+      "wouldClick": true,
+      "rating": 4,
+      "liked": "L은 허벅지가 끼는데 XL을 추천해 줘서 고민이 줄었다",
+      "problems": "왜 L이 아니라 XL인지, 다른 사이즈와 비교한 결과는 보이지 않는다",
+      "suggestion": "사이즈별 비교(L과 XL을 나란히)를 보여 달라",
+      "quote": "허리가 조금 크면 벨트 하면 되니까 XL이 맞아요."
+    },
+    {
+      "persona": "persona-09",
+      "variant": "B",
+      "understood": true,
+      "wouldClick": false,
+      "rating": 3,
+      "liked": "문장이 먼저 나와서 숫자를 몰라도 이해하기 쉬웠다",
+      "problems": "밴딩 바지라 늘어나는데 '허리 조금 작음'으로 나와서 안 맞는 줄 알았다. 글씨도 작다",
+      "suggestion": "밴딩처럼 늘어나는 소재는 허리 판단을 다르게 해 주고, 글씨를 크게 볼 수 있게 해 달라",
+      "quote": "작다고 해서 안 샀는데, 밴딩이면 괜찮은 거였네요."
+    },
+    {
+      "persona": "persona-10",
+      "variant": "A",
+      "understood": true,
+      "wouldClick": true,
+      "rating": 5,
+      "liked": "세 사이즈 중 30이 평균 0.2cm 차이라는 숫자가 명확하다",
+      "problems": "비슷한 상품에 청바지가 섞여 나온다. 나는 슬랙스만 보고 싶다",
+      "suggestion": "비슷한 상품을 같은 종류(슬랙스, 데님 등)로 거를 수 있게 해 달라",
+      "quote": "숫자가 먼저 나와서 제일 편했어요."
+    }
+  ]
+}

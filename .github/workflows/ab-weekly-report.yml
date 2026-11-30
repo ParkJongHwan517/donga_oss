@@ -1,0 +1,41 @@
+# A/B 실험 주간 리포트
+# 매주 월요일 09:00(KST) experiment-data 브랜치의 누적 리포트를 "A/B 실험 주간 리포트" 이슈에 반영한다.
+name: A/B experiment weekly report
+
+on:
+  schedule:
+    - cron: "0 0 * * 1" # 매주 월요일 09:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    name: Post weekly report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: experiment-data
+
+      - name: Update report issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ ! -f result-format/report.md ]; then
+            echo "아직 리포트가 없습니다."
+            exit 0
+          fi
+          TODAY=$(TZ=Asia/Seoul date +%F)
+          gh label create experiment --color 5319E7 --description "A/B 실험" --force
+          NUMBER=$(gh issue list --label experiment --state open --search "A/B 실험 주간 리포트 in:title" --json number --jq '.[0].number')
+          if [ -z "$NUMBER" ]; then
+            gh issue create --title "A/B 실험 주간 리포트: result_format" --label experiment --body-file result-format/report.md
+          else
+            gh issue edit "$NUMBER" --body-file result-format/report.md
+            gh issue comment "$NUMBER" --body "$TODAY 주간 리포트로 본문을 갱신했습니다. 판정: $(grep -m1 '판정:' result-format/report.md | sed 's/^- //')"
+          fi
+          cat result-format/report.md >> "$GITHUB_STEP_SUMMARY"
