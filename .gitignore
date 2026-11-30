@@ -234,3 +234,7 @@ coverage/
 
 # Web build output
 web/dist/
+
+# Playwright
+e2e/test-results/
+e2e/playwright-report/

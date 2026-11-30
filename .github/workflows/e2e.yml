@@ -1,0 +1,65 @@
+# Playwright E2E: 웹 화면의 사용자 시나리오를 실제 브라우저로 검증한다.
+# 실패하면 스크린샷, 트레이스, HTML 리포트를 아티팩트로 저장한다.
+name: E2E (Playwright)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "packages/fit-core/src/**"
+      - "packages/fit-experiment/src/**"
+      - "e2e/**"
+      - ".github/workflows/e2e.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "packages/fit-core/src/**"
+      - "packages/fit-experiment/src/**"
+      - "e2e/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: E2E (chromium)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        run: npm test
+
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure-screenshots
+          path: e2e/test-results/
+          retention-days: 14
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: e2e/playwright-report/
+          retention-days: 14
