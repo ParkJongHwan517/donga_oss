@@ -1,0 +1,59 @@
+# FIT 웹 화면을 GitHub Pages에 자동 배포한다.
+# Feature Flag는 저장소 Variables(FIT_FLAG_<이름> = on/off)로 빌드 시점에 켜고 끌 수 있다.
+name: Deploy web (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "packages/fit-core/src/**"
+      - "packages/fit-experiment/src/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build
+        env:
+          FIT_FLAG_AB_RESULT_FORMAT: ${{ vars.FIT_FLAG_AB_RESULT_FORMAT }}
+          FIT_FLAG_FIT_SUMMARY: ${{ vars.FIT_FLAG_FIT_SUMMARY }}
+          FIT_FLAG_SHOP_BUTTON: ${{ vars.FIT_FLAG_SHOP_BUTTON }}
+          FIT_FLAG_SIZE_TABLE_BETA: ${{ vars.FIT_FLAG_SIZE_TABLE_BETA }}
+        run: node web/build.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

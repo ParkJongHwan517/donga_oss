@@ -231,3 +231,6 @@ test/domeggook_test_results.json
 # Node.js
 node_modules/
 coverage/
+
+# Web build output
+web/dist/
