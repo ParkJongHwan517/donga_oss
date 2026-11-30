@@ -1,0 +1,100 @@
+# Vercel 배포(웹 화면 + 서버리스 API)를 헬스체크하고 모니터링한다.
+# - 배포 직후: Vercel이 보내는 deployment_status(success) 이벤트로 그 배포 주소를 검사한다.
+#   PR 미리보기 배포도 검사해서 문제가 있으면 PR 체크에서 바로 보이게 한다.
+# - 주기 점검: 매시간 운영 주소(저장소 Variables의 VERCEL_PROD_URL)를 검사한다.
+# - 운영 주소가 실패하면 deploy-health 라벨 이슈를 열고, 다시 정상이 되면 닫는다.
+name: Deploy health (Vercel)
+
+on:
+  deployment_status:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "검사할 주소 (비우면 VERCEL_PROD_URL)"
+        required: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: deploy-health-${{ github.event.deployment.id || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Health check
+    if: github.event_name != 'deployment_status' || github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick target
+        id: target
+        env:
+          EVENT: ${{ github.event_name }}
+          DEPLOY_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          DEPLOY_ENV: ${{ github.event.deployment.environment }}
+          INPUT_URL: ${{ github.event.inputs.url }}
+          PROD_URL: ${{ vars.VERCEL_PROD_URL }}
+        run: |
+          if [ "$EVENT" = "deployment_status" ]; then
+            url="$DEPLOY_URL"
+            case "$DEPLOY_ENV" in
+              Production*) kind=production ;;
+              *) kind=preview ;;
+            esac
+          else
+            url="${INPUT_URL:-$PROD_URL}"
+            kind=production
+          fi
+          if [ -z "$url" ]; then
+            echo "::notice::검사할 주소가 없다. 저장소 Variables에 VERCEL_PROD_URL을 넣으면 주기 점검이 시작된다."
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "검사 대상: $url ($kind, 환경: ${DEPLOY_ENV:-없음})"
+
+      - name: Check deployment
+        id: check
+        if: steps.target.outputs.url != ''
+        env:
+          URL: ${{ steps.target.outputs.url }}
+        run: python3 scripts/deploy_health.py "$URL"
+
+      - name: Open or update alert issue
+        if: failure() && steps.target.outputs.kind == 'production' && steps.target.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          URL: ${{ steps.target.outputs.url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create deploy-health --color B60205 --description "운영 배포 헬스체크 실패" 2>/dev/null || true
+          number=$(gh issue list --label deploy-health --state open --json number --jq '.[0].number')
+          body="운영 배포 헬스체크가 실패했다.
+
+          - 주소: $URL
+          - 실행 기록: $RUN_URL
+          - 시각(UTC): $(date -u '+%Y-%m-%d %H:%M')
+
+          Vercel 대시보드의 Deployments와 Logs에서 원인을 확인하고, 필요하면 이전 배포로 Instant Rollback한다."
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "운영 배포 헬스체크 실패" --label deploy-health --body "$body"
+          fi
+
+      - name: Close alert issue after recovery
+        if: success() && steps.target.outputs.kind == 'production' && steps.target.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for number in $(gh issue list --label deploy-health --state open --json number --jq '.[].number'); do
+            gh issue close "$number" --comment "헬스체크가 다시 통과해서 닫는다. ($RUN_URL)"
+          done
