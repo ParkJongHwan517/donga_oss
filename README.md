@@ -9,6 +9,8 @@
 
 **바로가기**: [Wiki](https://github.com/ParkJongHwan517/donga_oss/wiki) · [Discussions](https://github.com/ParkJongHwan517/donga_oss/discussions) · [Issues](https://github.com/ParkJongHwan517/donga_oss/issues) · [기여 가이드](CONTRIBUTING.md) · [행동강령](CODE_OF_CONDUCT.md) · [라이선스](LICENSE) · [CI 최적화 리포트](docs/ci-optimization-report.md)
 
+**과제 결과 문서**: [CI 최적화 리포트](docs/ci-optimization-report.md) · [9주차 Packages·의존성 보안](docs/week9-packages-security.md)
+
 > 개발 중인 프로젝트입니다. 12주 마일스톤은 아래에서 확인하세요.
 
 ---
