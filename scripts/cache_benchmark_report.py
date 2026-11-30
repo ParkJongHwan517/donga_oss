@@ -9,23 +9,14 @@ GitHub CLI(gh)로 완료된 실행의 잡/스텝 시간을 읽어서 마크다�
 from __future__ import annotations
 
 import argparse
-import json
 import statistics
-import subprocess
-from datetime import datetime
+
+from ci_common import elapsed_seconds as seconds
+from ci_common import gh_json
+from ci_common import improvement as gain
 
 STEP_NAME = "Setup Python environment"
 JOBS = ("no-cache", "cache-cold", "cache-warm")
-
-
-def gh_json(*args: str) -> object:
-    out = subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
-    return json.loads(out)
-
-
-def seconds(start: str, end: str) -> float:
-    fmt = start.replace("Z", "+00:00"), end.replace("Z", "+00:00")
-    return (datetime.fromisoformat(fmt[1]) - datetime.fromisoformat(fmt[0])).total_seconds()
 
 
 def collect(repo: str, workflow: str, limit: int) -> list[dict[str, dict[str, float]]]:
@@ -48,10 +39,6 @@ def collect(repo: str, workflow: str, limit: int) -> list[dict[str, dict[str, fl
         if set(per_job) == set(JOBS):
             results.append({"id": run["databaseId"], **per_job})
     return results
-
-
-def gain(before: float, after: float) -> float:
-    return (before - after) / before * 100 if before else 0.0
 
 
 def main() -> None:

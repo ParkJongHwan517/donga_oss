@@ -11,8 +11,9 @@ from __future__ import annotations
 import argparse
 import re
 import statistics
-import subprocess
 from collections import defaultdict
+
+from ci_common import gh_text, improvement
 
 PATTERN = re.compile(r"Dependencies installed in (\d+)s \(cache-hit: '(\w*)'\)")
 
@@ -25,14 +26,7 @@ def platform(job_name: str) -> str:
 
 
 def read_installs(repo: str, run_id: str) -> list[tuple[str, int, bool]]:
-    log = subprocess.run(
-        ["gh", "run", "view", run_id, "--repo", repo, "--log"],
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    ).stdout
+    log = gh_text("run", "view", run_id, "--repo", repo, "--log")
     rows = []
     for line in log.splitlines():
         job, _, rest = line.partition("\t")
@@ -74,7 +68,7 @@ def main() -> None:
             continue
         b_mean, b_hit, b_n = before[name]
         a_mean, a_hit, a_n = after[name]
-        change = (b_mean - a_mean) / b_mean * 100 if b_mean else 0.0
+        change = improvement(b_mean, a_mean)
         print(
             f"| {name} | {b_mean:.1f} | {b_hit}/{b_n} | {a_mean:.1f} | {a_hit}/{a_n} "
             f"| {change:+.1f}% |"
