@@ -18,7 +18,7 @@ function arg(name, fallback) {
 const eventsDir = arg("events", "experiment-data/events");
 const outFile = arg("out");
 const START = "2026-11-30";
-const END = "2026-12-13";
+const END = "2026-12-12";
 
 const files = (await readdir(eventsDir)).filter((f) => f.endsWith(".jsonl")).sort();
 const events = [];

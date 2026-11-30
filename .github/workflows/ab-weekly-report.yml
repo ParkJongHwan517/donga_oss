@@ -1,5 +1,6 @@
 # A/B 실험 주간 리포트
 # 매주 월요일 09:00(KST) experiment-data 브랜치의 누적 리포트를 "A/B 실험 주간 리포트" 이슈에 반영한다.
+# 실험 마지막 날에는 일일 워크플로우가 기록을 마친 뒤 이 워크플로우를 바로 실행해서 최종 리포트를 반영한다.
 name: A/B experiment weekly report
 
 on:
