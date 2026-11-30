@@ -1,0 +1,53 @@
+# Dependabot PR 자동 머지 조건
+#   - patch 업데이트: 자동 머지
+#   - 개발 의존성(direct:development)의 minor 업데이트: 자동 머지
+#   - 그 외(major, 런타임 의존성 minor): 자동 머지하지 않고 needs-review 라벨만 붙인다
+# 자동 머지는 필수 체크(브랜치 보호)가 모두 통과한 뒤에만 실행된다.
+# 저장소 Settings > General > "Allow auto-merge"가 켜져 있어야 한다.
+name: Dependabot auto-merge
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Enable auto-merge (squash)
+        if: >-
+          steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+          (steps.meta.outputs.update-type == 'version-update:semver-minor' &&
+           steps.meta.outputs.dependency-type == 'direct:development')
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPS: ${{ steps.meta.outputs.dependency-names }}
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+        run: |
+          gh pr merge --auto --squash "$PR_URL"
+          echo "Auto-merge enabled: $DEPS ($UPDATE_TYPE)"
+
+      - name: Label for manual review
+        if: >-
+          !(steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+            (steps.meta.outputs.update-type == 'version-update:semver-minor' &&
+             steps.meta.outputs.dependency-type == 'direct:development'))
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPS: ${{ steps.meta.outputs.dependency-names }}
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+        run: |
+          gh label create needs-review --color FBCA04 --description "사람의 확인이 필요한 업데이트" 2>/dev/null || true
+          gh pr edit "$PR_URL" --add-label needs-review
+          echo "Manual review required: $DEPS ($UPDATE_TYPE)"

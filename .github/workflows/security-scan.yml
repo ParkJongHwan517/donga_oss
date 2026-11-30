@@ -1,0 +1,156 @@
+# 의존성 보안 스캔: npm audit(JS) + pip-audit(Python), 선택적으로 Snyk.
+# 결과를 마크다운 리포트(아티팩트, 실행 요약)로 남기고 "보안 스캔 리포트" 이슈를 자동으로 갱신한다.
+name: Security scan
+
+on:
+  schedule:
+    - cron: "0 0 * * 1" # 매주 월요일 09:00 KST
+  push:
+    branches: [main]
+    paths:
+      - "packages/fit-core/package-lock.json"
+      - "requirements*.txt"
+      - ".github/workflows/security-scan.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  scan:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: packages/fit-core/package-lock.json
+
+      - name: npm audit (fit-core)
+        working-directory: packages/fit-core
+        run: |
+          npm ci --ignore-scripts
+          npm audit --json > "$GITHUB_WORKSPACE/npm-audit.json" || true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: pip-audit (requirements)
+        run: |
+          python -m pip install --quiet pip-audit
+          ARGS=()
+          for f in requirements.txt requirements-api.txt; do
+            if [ -f "$f" ]; then ARGS+=(-r "$f"); fi
+          done
+          pip-audit "${ARGS[@]}" --format json --output pip-audit.json || true
+
+      # SNYK_TOKEN 시크릿이 있을 때만 실행한다 (선택)
+      - name: Snyk test (optional)
+        if: env.SNYK_TOKEN != ''
+        working-directory: packages/fit-core
+        run: npx --yes snyk test --json > "$GITHUB_WORKSPACE/snyk.json" || true
+
+      - name: Build report
+        id: report
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+
+          def load(path):
+              try:
+                  with open(path, encoding="utf-8") as f:
+                      return json.load(f)
+              except (FileNotFoundError, json.JSONDecodeError):
+                  return None
+
+          lines = [f"# 보안 스캔 리포트 ({datetime.now(timezone.utc):%Y-%m-%d} UTC)", ""]
+          total = 0
+
+          npm = load("npm-audit.json") or {}
+          counts = npm.get("metadata", {}).get("vulnerabilities", {})
+          npm_total = counts.get("total", 0)
+          total += npm_total
+          lines += ["## npm audit (`packages/fit-core`)", ""]
+          lines += ["| critical | high | moderate | low | info | 합계 |", "|---|---|---|---|---|---|"]
+          lines.append(
+              "| {} | {} | {} | {} | {} | **{}** |".format(
+                  *(counts.get(k, 0) for k in ("critical", "high", "moderate", "low", "info")),
+                  npm_total,
+              )
+          )
+          vulns = npm.get("vulnerabilities", {})
+          if vulns:
+              lines += ["", "| 패키지 | 심각도 | 영향 범위 | 자동 수정 |", "|---|---|---|---|"]
+              for name, v in sorted(vulns.items()):
+                  fix = "가능" if v.get("fixAvailable") else "불가"
+                  lines.append(f"| {name} | {v.get('severity')} | `{v.get('range')}` | {fix} |")
+          lines.append("")
+
+          pip = load("pip-audit.json")
+          deps = pip.get("dependencies", []) if isinstance(pip, dict) else (pip or [])
+          pip_rows = [
+              (d.get("name"), d.get("version"), v.get("id"), ", ".join(v.get("fix_versions", [])) or "-")
+              for d in deps
+              for v in d.get("vulns", [])
+          ]
+          total += len(pip_rows)
+          lines += ["## pip-audit (`requirements.txt`, `requirements-api.txt`)", ""]
+          lines.append(f"- 검사한 패키지: {len(deps)}개, 발견된 취약점: **{len(pip_rows)}건**")
+          if pip_rows:
+              lines += ["", "| 패키지 | 버전 | 취약점 ID | 수정 버전 |", "|---|---|---|---|"]
+              lines += [f"| {n} | {ver} | {vid} | {fixv} |" for n, ver, vid, fixv in pip_rows]
+          lines.append("")
+
+          snyk = load("snyk.json")
+          lines += ["## Snyk", ""]
+          if snyk is None:
+              lines.append("- `SNYK_TOKEN` 시크릿이 없어 실행하지 않음 (선택 항목)")
+          else:
+              issues = snyk.get("vulnerabilities", []) if isinstance(snyk, dict) else []
+              lines.append(f"- 발견된 취약점: **{len(issues)}건**")
+              total += len(issues)
+          lines += ["", f"**총 취약점: {total}건**", ""]
+          run_url = "{}/{}/actions/runs/{}".format(
+              os.environ["GITHUB_SERVER_URL"], os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
+          )
+          lines.append(f"_이 리포트는 Security scan 워크플로우가 자동으로 생성했습니다. 실행 기록: {run_url}_")
+
+          with open("security-report.md", "w", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"total={total}\n")
+          PY
+          cat security-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report
+          path: |
+            security-report.md
+            npm-audit.json
+            pip-audit.json
+          retention-days: 30
+
+      - name: Create or update report issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOTAL: ${{ steps.report.outputs.total }}
+        run: |
+          gh label create security-report --color B60205 --description "자동 보안 스캔 리포트" 2>/dev/null || true
+          NUMBER=$(gh issue list --label security-report --state open --json number --jq '.[0].number')
+          if [ -z "$NUMBER" ]; then
+            gh issue create --title "보안 스캔 리포트" --label security-report --body-file security-report.md
+          else
+            gh issue edit "$NUMBER" --body-file security-report.md
+            gh issue comment "$NUMBER" --body "$(date -u +%Y-%m-%d) 스캔 결과: 취약점 ${TOTAL}건. 본문을 최신 리포트로 갱신했습니다."
+          fi

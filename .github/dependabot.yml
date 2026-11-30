@@ -1,0 +1,65 @@
+# Dependabot 의존성 업데이트 정책
+# - 스케줄: 매주 월요일 09:00 (Asia/Seoul)
+# - 그룹: minor/patch 업데이트는 생태계별로 하나의 PR로 묶는다. major는 개별 PR.
+# - 자동 머지 조건은 .github/workflows/dependabot-auto-merge.yml 참고
+version: 2
+updates:
+  # JavaScript: fit-core npm 패키지
+  - package-ecosystem: npm
+    directory: /packages/fit-core
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 5
+    labels: [dependencies, javascript]
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  # Python: 런타임/개발 의존성
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 5
+    labels: [dependencies, python]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      pip-minor-patch:
+        update-types: [minor, patch]
+
+  # Docker 베이스 이미지
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    labels: [dependencies, docker]
+    commit-message:
+      prefix: "chore(deps)"
+
+  # GitHub Actions 버전
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    labels: [dependencies, github-actions]
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns: ["*"]
