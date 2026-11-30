@@ -72,3 +72,4 @@ export function summarizeFit(comparison) {
 
 export { normalizeMeasurement } from "./normalize.js";
 export { recommendSize } from "./recommend.js";
+export { meanAbsDiff } from "./metrics.js";
