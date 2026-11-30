@@ -1,6 +1,6 @@
 // 웹 화면을 web/dist로 빌드한다.
 // - 정적 파일 복사
-// - fit-core, fit-experiment 모듈을 dist/lib로 복사
+// - fit-core, fit-experiment 모듈 폴더를 dist/lib로 복사
 // - FIT_FLAG_<이름>=on|off 환경 변수를 dist/flags.override.json으로 기록 (Feature Flag override)
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { parseEnvOverrides } from "../packages/fit-experiment/src/flags.js";
@@ -15,7 +15,7 @@ await mkdir(new URL("lib/", dist), { recursive: true });
 for (const file of ["index.html", "styles.css", "app.js", "flags.json"]) {
   await cp(new URL(file, web), new URL(file, dist));
 }
-await cp(new URL("packages/fit-core/src/index.js", root), new URL("lib/fit-core.js", dist));
+await cp(new URL("packages/fit-core/src/", root), new URL("lib/fit-core/", dist), { recursive: true });
 await cp(new URL("packages/fit-experiment/src/", root), new URL("lib/fit-experiment/", dist), {
   recursive: true,
 });
