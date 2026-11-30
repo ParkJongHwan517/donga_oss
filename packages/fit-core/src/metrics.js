@@ -23,3 +23,22 @@ export function meanAbsDiff(reference, measurements) {
   }
   return count === 0 ? null : { mean: total / count, count, maxAbs };
 }
+
+/**
+ * 기준 옷과 평균 차이가 가장 작은 사이즈를 고른다. 차이가 같으면 먼저 나온 사이즈.
+ * @param {Record<string, number>} reference
+ * @param {Array<{ label: string, measurements: Record<string, number> }>} sizes
+ * @param {(diff: { mean: number, count: number, maxAbs: number }) => boolean} [accept]
+ *   후보로 인정할 조건 (기본: 공통 항목이 있으면 모두 인정)
+ * @returns {{ label: string, mean: number } | null}
+ */
+export function bestSize(reference, sizes, accept = () => true) {
+  let best = null;
+  for (const size of sizes) {
+    const diff = meanAbsDiff(reference, size.measurements);
+    if (diff && accept(diff) && (best === null || diff.mean < best.mean)) {
+      best = { label: size.label, mean: diff.mean };
+    }
+  }
+  return best;
+}
