@@ -16,6 +16,9 @@ jobs:
   auto-merge:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
+    env:
+      # 체크아웃 없이 gh를 쓰므로 대상 저장소를 명시한다.
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: Read Dependabot metadata
         id: meta
@@ -48,6 +51,6 @@ jobs:
           DEPS: ${{ steps.meta.outputs.dependency-names }}
           UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
         run: |
-          gh label create needs-review --color FBCA04 --description "사람의 확인이 필요한 업데이트" 2>/dev/null || true
+          gh label create needs-review --color FBCA04 --description "사람의 확인이 필요한 업데이트" --force
           gh pr edit "$PR_URL" --add-label needs-review
           echo "Manual review required: $DEPS ($UPDATE_TYPE)"

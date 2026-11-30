@@ -19,6 +19,7 @@ updates:
       prefix-development: "chore(deps-dev)"
     groups:
       npm-minor-patch:
+        patterns: ["*"]
         update-types: [minor, patch]
 
   # Python: 런타임/개발 의존성
@@ -35,6 +36,7 @@ updates:
       prefix: "chore(deps)"
     groups:
       pip-minor-patch:
+        patterns: ["*"]
         update-types: [minor, patch]
 
   # Docker 베이스 이미지
