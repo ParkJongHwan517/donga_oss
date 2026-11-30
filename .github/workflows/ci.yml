@@ -72,8 +72,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests
-        run: npm test
+      # 커버리지 80% 미만이면 Jest가 실패한다 (package.json의 coverageThreshold)
+      - name: Run tests with coverage
+        run: npm run test:coverage
+
+      - name: Coverage summary
+        if: always() && matrix.node-version == '22'
+        env:
+          PKG: ${{ matrix.package }}
+        run: |
+          node -e '
+            const s = require("./coverage/coverage-summary.json").total;
+            const row = (k) => `| ${k} | ${s[k].pct}% (${s[k].covered}/${s[k].total}) |`;
+            console.log([`## 커버리지: ${process.env.PKG}`, "", "| 항목 | 커버리지 |", "|---|---|",
+              ...["statements", "branches", "functions", "lines"].map(row), "", "기준: 80%"].join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: always() && matrix.node-version == '22'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.package }}
+          path: packages/${{ matrix.package }}/coverage/
+          retention-days: 14
 
   web-build:
     name: Web build

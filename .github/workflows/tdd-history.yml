@@ -1,0 +1,60 @@
+# PR의 커밋을 하나씩 체크아웃해 JS 테스트 결과를 기록한다.
+# TDD의 Red(실패) → Green(통과) → Refactor(통과 유지) 흐름을 커밋 단위로 확인하는 용도다.
+name: TDD history
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "packages/**"
+
+permissions:
+  contents: read
+
+jobs:
+  history:
+    name: Test result per commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run tests for every commit in this PR
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          {
+            echo "## 커밋별 테스트 결과"
+            echo
+            echo "| # | 커밋 | 메시지 | fit-core | fit-experiment |"
+            echo "|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          i=0
+          for sha in $(git rev-list --reverse "$BASE..$HEAD"); do
+            i=$((i + 1))
+            git checkout -q "$sha"
+            msg=$(git log -1 --format=%s "$sha")
+            results=""
+            for pkg in fit-core fit-experiment; do
+              dir="packages/$pkg"
+              if [ ! -f "$dir/package.json" ]; then
+                results="$results | -"
+                continue
+              fi
+              if (cd "$dir" && npm ci --silent --no-audit --no-fund >/dev/null 2>&1 && npm test --silent >/dev/null 2>&1); then
+                results="$results | PASS"
+              else
+                results="$results | **FAIL**"
+              fi
+            done
+            echo "| $i | \`${sha:0:7}\` | $msg$results |" >> "$GITHUB_STEP_SUMMARY"
+            echo "$i ${sha:0:7} $msg$results"
+          done
