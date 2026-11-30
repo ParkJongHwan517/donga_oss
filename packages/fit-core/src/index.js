@@ -75,3 +75,4 @@ export { recommendSize } from "./recommend.js";
 export { meanAbsDiff } from "./metrics.js";
 export { fitScore } from "./score.js";
 export { parseSizeTable } from "./parse.js";
+export { filterByFit } from "./filter.js";
