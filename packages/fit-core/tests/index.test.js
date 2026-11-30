@@ -12,6 +12,19 @@ describe("describeDiff", () => {
   ])("차이 %p cm는 '%s'", (diff, expected) => {
     expect(describeDiff(diff)).toBe(expected);
   });
+
+  test.each([["abc"], [undefined], [NaN], [Infinity]])(
+    "숫자가 아닌 값 %p는 TypeError를 던진다",
+    (value) => {
+      expect(() => describeDiff(value)).toThrow(TypeError);
+    },
+  );
+});
+
+describe("compareGarments 입력 검증", () => {
+  test("실측값이 숫자가 아니면 TypeError를 던진다", () => {
+    expect(() => compareGarments({ 허리: 38 }, { 허리: undefined })).toThrow(TypeError);
+  });
 });
 
 describe("compareGarments", () => {
