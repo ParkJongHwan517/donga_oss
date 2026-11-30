@@ -113,6 +113,13 @@ td {
   font-size: 17px;
 }
 
+.score {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0 0 8px;
+}
+
 .summary {
   font-weight: 700;
   margin: 8px 0;

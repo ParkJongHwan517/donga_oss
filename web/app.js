@@ -1,4 +1,4 @@
-import { compareGarments, summarizeFit } from "./lib/fit-core/index.js";
+import { compareGarments, fitScore, summarizeFit } from "./lib/fit-core/index.js";
 import {
   EVENTS,
   assignVariant,
@@ -156,6 +156,9 @@ async function main() {
         return li;
       }),
     );
+
+    const score = fitScore(items);
+    $("#fit-score").textContent = score === null ? "" : `핏 점수 ${score}점`;
 
     const summary = $("#result-summary");
     summary.hidden = !flags.fit_summary;
