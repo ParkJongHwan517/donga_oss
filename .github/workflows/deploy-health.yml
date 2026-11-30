@@ -26,7 +26,10 @@ concurrency:
 jobs:
   check:
     name: Health check
-    if: github.event_name != 'deployment_status' || github.event.deployment_status.state == 'success'
+    # deployment_status는 Vercel이 만든 배포만 검사한다. pipeline.yml의 production 환경 배포도 같은 이벤트를 보내기 때문이다.
+    if: >-
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' && contains(github.event.deployment.creator.login, 'vercel'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -44,7 +47,7 @@ jobs:
           if [ "$EVENT" = "deployment_status" ]; then
             url="$DEPLOY_URL"
             case "$DEPLOY_ENV" in
-              Production*) kind=production ;;
+              [Pp]roduction*) kind=production ;;
               *) kind=preview ;;
             esac
           else
