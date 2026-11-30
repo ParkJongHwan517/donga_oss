@@ -38,6 +38,11 @@ summarizeFit(comparison); // "총장 많이 작음, 허벅지 조금 큼"
 | `describeDiff(diffCm)` | 차이(cm)를 문장으로. ±1cm 이하 "거의 비슷함", 1~3cm "조금 큼/작음", 3cm 초과 "많이 큼/작음" |
 | `compareGarments(reference, product)` | 공통 측정 항목마다 `{ diffCm, summary }` |
 | `summarizeFit(comparison)` | 차이 나는 항목만 이름순으로 한 줄 요약 |
+| `normalizeMeasurement(value, { unit, flat })` | 단면/둘레, inch/cm를 cm 둘레 기준으로 통일 |
+| `recommendSize(reference, sizes)` | 기준 옷과 평균 차이가 가장 작은 사이즈 추천 |
+| `fitScore(comparison)` | 0~100점 핏 점수 (평균 차이 1cm당 10점 감점) |
+| `parseSizeTable(text)` | 사이즈표 텍스트를 사이즈별 실측 목록으로 변환 |
+| `filterByFit(products, reference, { maxDiffCm })` | 모든 항목 차이가 허용 범위 안인 상품만, 평균 차이 순으로 |
 
 ## 개발
 
