@@ -15,8 +15,12 @@ export const FAR_CM = 3;
  * 양수는 상품이 기준 옷보다 크다는 뜻이다.
  * @param {number} diffCm
  * @returns {string}
+ * @throws {TypeError} diffCm이 유한한 숫자가 아닐 때
  */
 export function describeDiff(diffCm) {
+  if (typeof diffCm !== "number" || !Number.isFinite(diffCm)) {
+    throw new TypeError(`실측 차이는 숫자여야 합니다: ${diffCm}`);
+  }
   const magnitude = Math.abs(diffCm);
   if (magnitude <= NEAR_CM) {
     return "거의 비슷함";

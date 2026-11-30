@@ -1,6 +1,6 @@
 {
   "name": "@parkjonghwan517/fit-core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "FIT: Reference outFit 기준 상품 실측 비교 로직",
   "type": "module",
   "main": "src/index.js",
