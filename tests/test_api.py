@@ -32,3 +32,12 @@ def test_compare_rejects_invalid_body():
     response = client.post("/compare", json={"reference": {"허리": "abc"}})
 
     assert response.status_code == 422
+
+
+def test_vercel_entry_serves_api_under_prefix():
+    from api.index import app as vercel_app
+
+    vercel_client = TestClient(vercel_app)
+
+    assert vercel_client.get("/api/health").json()["status"] == "ok"
+    assert vercel_client.get("/health").status_code == 404

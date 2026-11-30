@@ -23,5 +23,6 @@
 |---|---|---|
 | [0001](0001-use-fastapi-and-supabase.md) | 백엔드로 FastAPI와 Supabase를 사용한다 | Accepted |
 | [0002](0002-adopt-feature-branch-workflow.md) | Feature 브랜치 전략과 Conventional Commits를 사용한다 | Accepted |
+| [0003](0003-deploy-to-vercel-serverless.md) | 웹은 GitHub Pages와 Vercel, API는 Vercel 서버리스로 배포한다 | Accepted |
 
 큰 변경은 먼저 GitHub Discussions의 RFC 카테고리에서 논의하고, 결론이 나면 ADR로 남긴다.
