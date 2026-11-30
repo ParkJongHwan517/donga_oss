@@ -1,12 +1,13 @@
 # Vercel 배포(웹 화면 + 서버리스 API)를 헬스체크하고 모니터링한다.
-# - 배포 직후: Vercel이 보내는 deployment_status(success) 이벤트로 그 배포 주소를 검사한다.
-#   PR 미리보기 배포도 검사해서 문제가 있으면 PR 체크에서 바로 보이게 한다.
+# - 배포 직후: Vercel은 배포가 끝나면 커밋에 "Vercel" 상태(status)를 남긴다. 그 이벤트로 배포 주소를 검사한다.
+#   main이면 운영 주소, 다른 브랜치면 브랜치 미리보기 주소를 검사하고,
+#   결과를 그 커밋에 "deploy-health" 상태로 남겨서 PR 체크에서 바로 보이게 한다.
 # - 주기 점검: 매시간 운영 주소(저장소 Variables의 VERCEL_PROD_URL)를 검사한다.
 # - 운영 주소가 실패하면 deploy-health 라벨 이슈를 열고, 다시 정상이 되면 닫는다.
 name: Deploy health (Vercel)
 
 on:
-  deployment_status:
+  status:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
@@ -18,18 +19,23 @@ on:
 permissions:
   contents: read
   issues: write
+  statuses: write
 
 concurrency:
-  group: deploy-health-${{ github.event.deployment.id || github.ref }}
+  group: deploy-health-${{ github.event.sha || github.ref }}
   cancel-in-progress: false
+
+env:
+  # 브랜치 미리보기 주소: https://donga-oss-git-<브랜치>-projects-9132.vercel.app
+  PREVIEW_PREFIX: donga-oss-git-
+  PREVIEW_SUFFIX: -projects-9132.vercel.app
 
 jobs:
   check:
     name: Health check
-    # deployment_status는 Vercel이 만든 배포만 검사한다. pipeline.yml의 production 환경 배포도 같은 이벤트를 보내기 때문이다.
     if: >-
-      github.event_name != 'deployment_status' ||
-      (github.event.deployment_status.state == 'success' && contains(github.event.deployment.creator.login, 'vercel'))
+      github.event_name != 'status' ||
+      (github.event.context == 'Vercel' && github.event.state == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -39,27 +45,29 @@ jobs:
         id: target
         env:
           EVENT: ${{ github.event_name }}
-          DEPLOY_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
-          DEPLOY_ENV: ${{ github.event.deployment.environment }}
+          BRANCH: ${{ github.event.branches[0].name }}
           INPUT_URL: ${{ github.event.inputs.url }}
           PROD_URL: ${{ vars.VERCEL_PROD_URL }}
         run: |
-          if [ "$EVENT" = "deployment_status" ]; then
-            url="$DEPLOY_URL"
-            case "$DEPLOY_ENV" in
-              [Pp]roduction*) kind=production ;;
-              *) kind=preview ;;
-            esac
-          else
-            url="${INPUT_URL:-$PROD_URL}"
-            kind=production
-          fi
-          if [ -z "$url" ]; then
-            echo "::notice::검사할 주소가 없다. 저장소 Variables에 VERCEL_PROD_URL을 넣으면 주기 점검이 시작된다."
+          kind=production
+          url="${INPUT_URL:-$PROD_URL}"
+          if [ "$EVENT" = "status" ] && [ "$BRANCH" != "main" ]; then
+            kind=preview
+            slug=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g')
+            host="${PREVIEW_PREFIX}${slug}${PREVIEW_SUFFIX}"
+            # Vercel은 63자가 넘는 주소를 줄여서 만들기 때문에 그 경우는 건너뛴다.
+            if [ -z "$BRANCH" ] || [ "${#host}" -gt 63 ]; then
+              url=""
+              echo "::notice::미리보기 주소를 알 수 없어서 건너뛴다. (브랜치: ${BRANCH:-없음})"
+            else
+              url="https://$host"
+            fi
+          elif [ -z "$url" ]; then
+            echo "::notice::검사할 주소가 없다. 저장소 Variables에 VERCEL_PROD_URL을 넣으면 검사가 시작된다."
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "kind=$kind" >> "$GITHUB_OUTPUT"
-          echo "검사 대상: $url ($kind, 환경: ${DEPLOY_ENV:-없음})"
+          echo "검사 대상: ${url:-없음} ($kind, 브랜치: ${BRANCH:-없음})"
 
       - name: Check deployment
         id: check
@@ -67,6 +75,18 @@ jobs:
         env:
           URL: ${{ steps.target.outputs.url }}
         run: python3 scripts/deploy_health.py "$URL"
+
+      - name: Report status on commit
+        if: always() && github.event_name == 'status' && steps.target.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.event.sha }}
+          OUTCOME: ${{ steps.check.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$OUTCOME" = "success" ]; then state=success; text="웹 화면과 API 정상"; else state=failure; text="헬스체크 실패"; fi
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/$SHA" \
+            -f state="$state" -f context="deploy-health" -f description="$text" -f target_url="$RUN_URL" > /dev/null
 
       - name: Open or update alert issue
         if: failure() && steps.target.outputs.kind == 'production' && steps.target.outputs.url != ''

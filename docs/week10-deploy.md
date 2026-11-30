@@ -12,8 +12,8 @@
 라이브 주소는 다음과 같다.
 
 - 웹 화면 (GitHub Pages): https://parkjonghwan517.github.io/donga_oss/
-- 웹 화면과 API (Vercel): <Vercel 주소>
-- API 헬스체크: <Vercel 주소>/api/health
+- 웹 화면과 API (Vercel): https://donga-oss.vercel.app
+- API 헬스체크: https://donga-oss.vercel.app/api/health
 
 ## 2. 배포 구조
 
@@ -50,6 +50,8 @@ GitHub Pages는 PR 미리보기를 기본으로 지원하지 않아서 미리보
 | `GET /api/health` | `{"status": "ok", "version": "0.2.0"}` |
 | `POST /api/compare` | 기준 옷과 상품 실측 비교 |
 
+Vercel은 Python 의존성을 `requirements.txt`가 아니라 `pyproject.toml`에서 uv로 설치한다. 처음 배포했을 때 fastapi가 설치되지 않아서 `/api/health`가 500(`FUNCTION_INVOCATION_FAILED`)을 냈다. `fit-compare` 패키지 의존성에 fastapi를 넣으면 비교 로직만 쓰려는 사람도 fastapi를 받게 되기 때문에, `pyproject.toml`에 `api` 의존성 그룹을 따로 만들고 uv 기본 그룹(`[tool.uv] default-groups`)으로 지정해서 해결했다.
+
 진입점이 `/api` 아래에서 동작하는지는 `tests/test_api.py`의 `test_vercel_entry_serves_api_under_prefix`로 확인한다.
 
 ## 5. 헬스체크와 모니터링
@@ -64,7 +66,7 @@ GitHub Pages는 PR 미리보기를 기본으로 지원하지 않아서 미리보
 
 검사는 세 경우에 돈다.
 
-- Vercel 배포가 끝났을 때: Vercel이 보내는 `deployment_status` 이벤트로 그 배포 주소를 검사한다. PR 미리보기도 검사해서 문제가 있으면 PR 체크에 실패로 보인다.
+- Vercel 배포가 끝났을 때: Vercel은 배포가 끝나면 커밋에 `Vercel` 상태(status)를 남긴다. 이 이벤트를 받아서 main이면 운영 주소, 다른 브랜치면 그 브랜치의 미리보기 주소(`donga-oss-git-<브랜치>-projects-9132.vercel.app`)를 검사한다. 결과는 그 커밋에 `deploy-health` 상태로 다시 남겨서 PR 체크 목록에 보인다.
 - 매시간 17분: 운영 주소(저장소 Variables의 `VERCEL_PROD_URL`)를 검사한다.
 - 수동 실행: 주소를 직접 넣어서 검사할 수 있다.
 
@@ -91,9 +93,9 @@ GitHub Pages는 PR 미리보기를 기본으로 지원하지 않아서 미리보
 ## 7. 직접 확인하는 방법
 
 ```bash
-curl <Vercel 주소>/api/health
-curl -X POST <Vercel 주소>/api/compare \
+curl https://donga-oss.vercel.app/api/health
+curl -X POST https://donga-oss.vercel.app/api/compare \
   -H "Content-Type: application/json" \
   -d '{"reference":{"허리":38,"총장":105},"product":{"허리":38.5,"총장":101}}'
-python scripts/deploy_health.py <Vercel 주소>
+python scripts/deploy_health.py https://donga-oss.vercel.app
 ```
