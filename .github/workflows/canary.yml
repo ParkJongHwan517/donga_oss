@@ -20,9 +20,9 @@ jobs:
     name: Canary (${{ inputs.scenario }})
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -36,7 +36,7 @@ jobs:
           echo "failed_at=$(node -p "require('./canary-result.json').failedAt")" >> "$GITHUB_OUTPUT"
 
       - name: Upload result
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: canary-${{ inputs.scenario }}
           path: canary-result.json
