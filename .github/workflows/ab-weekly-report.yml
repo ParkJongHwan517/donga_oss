@@ -37,6 +37,6 @@ jobs:
             gh issue create --title "A/B 실험 주간 리포트: result_format" --label experiment --body-file result-format/report.md
           else
             gh issue edit "$NUMBER" --body-file result-format/report.md
-            gh issue comment "$NUMBER" --body "$TODAY 주간 리포트로 본문을 갱신했습니다. 판정: $(grep -m1 '판정:' result-format/report.md | sed 's/^- //')"
+            gh issue comment "$NUMBER" --body "$TODAY 주간 리포트로 본문을 갱신했습니다. 판정: $(grep -m1 '판정:' result-format/report.md | sed 's/^- 판정: //')"
           fi
           cat result-format/report.md >> "$GITHUB_STEP_SUMMARY"
