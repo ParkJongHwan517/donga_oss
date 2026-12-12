@@ -2,6 +2,7 @@
 # - 배포 직후: Vercel은 배포가 끝나면 커밋에 "Vercel" 상태(status)를 남긴다. 그 이벤트로 배포 주소를 검사한다.
 #   main이면 운영 주소, 다른 브랜치면 브랜치 미리보기 주소를 검사하고,
 #   결과를 그 커밋에 "deploy-health" 상태로 남겨서 PR 체크에서 바로 보이게 한다.
+#   데이터 전용 브랜치(experiment-data)의 배포에는 화면이 없어서 검사하지 않는다.
 # - 주기 점검: 매시간 운영 주소(저장소 Variables의 VERCEL_PROD_URL)를 검사한다.
 # - 운영 주소가 실패하면 deploy-health 라벨 이슈를 열고, 다시 정상이 되면 닫는다.
 name: Deploy health (Vercel)
@@ -35,7 +36,8 @@ jobs:
     name: Health check
     if: >-
       github.event_name != 'status' ||
-      (github.event.context == 'Vercel' && github.event.state == 'success')
+      (github.event.context == 'Vercel' && github.event.state == 'success' &&
+      !contains(github.event.branches.*.name, 'experiment-data'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
