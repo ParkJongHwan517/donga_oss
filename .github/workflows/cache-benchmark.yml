@@ -28,7 +28,7 @@ jobs:
     outputs:
       install-seconds: ${{ steps.env.outputs.install-seconds }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Python environment
         id: env
         uses: ./.github/actions/setup-python-env
@@ -43,7 +43,7 @@ jobs:
       install-seconds: ${{ steps.env.outputs.install-seconds }}
       cache-hit: ${{ steps.env.outputs.cache-hit }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Python environment
         id: env
         uses: ./.github/actions/setup-python-env
@@ -61,7 +61,7 @@ jobs:
       install-seconds: ${{ steps.env.outputs.install-seconds }}
       cache-hit: ${{ steps.env.outputs.cache-hit }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Python environment
         id: env
         uses: ./.github/actions/setup-python-env
